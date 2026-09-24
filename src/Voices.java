@@ -5,6 +5,11 @@ public class Voices {
     private static final FiltersVoice GUION_EDU = new FiltersVoice("GUION(EDU)",
             "/GUIONES",
             List.of("GUION","EDU"),
+            List.of("ORIGINAL","SIBELIUS")
+    );
+    private static final FiltersVoice GUION_EDU_SIBELIUS = new FiltersVoice("GUION(EDU)(SIBELIUS)",
+            "/GUIONES",
+            List.of("GUION","EDU","SIBELIUS"),
             List.of("ORIGINAL")
     );
     private static final FiltersVoice GUION_ORIGINAL = new FiltersVoice("GUION(ORIGINAL)",
@@ -65,16 +70,26 @@ public class Voices {
     private static final FiltersVoice PRIMERA_TROMPETA_SIB_A = new FiltersVoice("1TROMPETA(SIB)(A)",
             "/1TROMPETA",
             List.of("1TROMPE"),
-            List.of("DO","GRANDE","(B", "ADAPTADA")
+            List.of("DO","GRANDE","(B", "ADAPTADA","NUMERO")
     );
     private static final FiltersVoice PRIMERA_TROMPETA_SIB_B = new FiltersVoice("1TROMPETA(SIB)(B)",
             "/1TROMPETA",
             List.of("1TROMPE"),
+            List.of("DO","GRANDE","(A","NUMERO")
+    );
+    private static final FiltersVoice PRIMERA_TROMPETA_SIB_B_NUMBERS = new FiltersVoice("1TROMPETA(SIB)(B)(NUMEROS)",
+            "/1TROMPETA",
+            List.of("1TROMPE","NUMERO"),
             List.of("DO","GRANDE","(A")
     );
     private static final FiltersVoice PRIMERA_TROMPETA_SIB = new FiltersVoice("1TROMPETA(SIB)",
             "/1TROMPETA",
             List.of("1TROMPE"),
+            List.of("(DO)","GRANDE","NUMERO")
+    );
+    private static final FiltersVoice PRIMERA_TROMPETA_SIB_NUMBERS = new FiltersVoice("1TROMPETA(SIB)(NUMEROS)",
+            "/1TROMPETA",
+            List.of("1TROMPE","NUMERO"),
             List.of("(DO)","GRANDE")
     );
     private static final FiltersVoice PRIMERA_TROMPETA_DO_A = new FiltersVoice("1TROMPETA(DO)(A)",
@@ -110,6 +125,11 @@ public class Voices {
     private static final FiltersVoice SEGUNDA_TROMPETA_SIB = new FiltersVoice("2TROMPETA(SIB)",
             "/2TROMPETA",
             List.of("2TROMPE"),
+            List.of("(DO)","GRANDE","NUMERO")
+    );
+    private static final FiltersVoice SEGUNDA_TROMPETA_SIB_NUMBERS = new FiltersVoice("2TROMPETA(SIB)(NUMEROS)",
+            "/2TROMPETA",
+            List.of("2TROMPE","NUMERO"),
             List.of("(DO)","GRANDE")
     );
     private static final FiltersVoice SEGUNDA_TROMPETA_DO = new FiltersVoice("2TROMPETA(DO)",
@@ -125,6 +145,11 @@ public class Voices {
     private static final FiltersVoice TERCERA_TROMPETA_SIB = new FiltersVoice("3TROMPETA(SIB)",
             "/3TROMPETA",
             List.of("3TROMPE"),
+            List.of("(DO)","GRANDE","NUMERO")
+    );
+    private static final FiltersVoice TERCERA_TROMPETA_SIB_NUMBERS = new FiltersVoice("3TROMPETA(SIB)(NUMEROS)",
+            "/3TROMPETA",
+            List.of("3TROMPE","NUMERO"),
             List.of("(DO)","GRANDE")
     );
     private static final FiltersVoice TERCERA_TROMPETA_DO = new FiltersVoice("3TROMPETA(DO)",
@@ -200,16 +225,31 @@ public class Voices {
     private static final FiltersVoice BOMBARDINO_SI_FA_A = new FiltersVoice("BOMBARDINO(SI-FA)(A)",
             "/BOMBARDINO",
             List.of("BOMBARDINO","SI","FA"),
-            List.of("GRANDE","DO","SOL","(B")
+            List.of("GRANDE","DO","SOL","(B","NUMERO")
     );
     private static final FiltersVoice BOMBARDINO_SI_FA_B = new FiltersVoice("BOMBARDINO(SI-FA)(B)",
             "/BOMBARDINO",
             List.of("BOMBARDINO","SI","FA"),
-            List.of("GRANDE","DO","SOL","(A")
+            List.of("GRANDE","DO","SOL","(A","NUMERO")
     );
     private static final FiltersVoice BOMBARDINO_SI_FA = new FiltersVoice("BOMBARDINO(SI-FA)",
             "/BOMBARDINO",
             List.of("BOMBARDINO","SI","FA"),
+            List.of("GRANDE","DO","SOL","NUMERO")
+    );
+    private static final FiltersVoice BOMBARDINO_SI_FA_A_NUMBERS = new FiltersVoice("BOMBARDINO(SI-FA)(A)(NUMEROS)",
+            "/BOMBARDINO",
+            List.of("BOMBARDINO","SI","FA","NUMERO"),
+            List.of("GRANDE","DO","SOL","(B")
+    );
+    private static final FiltersVoice BOMBARDINO_SI_FA_B_NUMBERS = new FiltersVoice("BOMBARDINO(SI-FA)(B)(NUMEROS)",
+            "/BOMBARDINO",
+            List.of("BOMBARDINO","SI","FA","NUMERO"),
+            List.of("GRANDE","DO","SOL","(A")
+    );
+    private static final FiltersVoice BOMBARDINO_SI_FA_NUMBERS = new FiltersVoice("BOMBARDINO(SI-FA)(NUMEROS)",
+            "/BOMBARDINO",
+            List.of("BOMBARDINO","SI","FA","NUMERO"),
             List.of("GRANDE","DO","SOL")
     );
 
@@ -334,6 +374,11 @@ public class Voices {
             List.of("TUBA","SI","FA"),
             List.of("GRANDE","DO","SOL")
     );
+    private static final FiltersVoice PERCUSION = new FiltersVoice("PERCUSION",
+            "",
+            List.of("PERCUSION"),
+            List.of("XXX")
+    );
 
 
     public static final List<FiltersVoice> VOICES = List.of(
@@ -348,7 +393,9 @@ public class Voices {
             TERCERA_CORNETA,
             PRIMERA_TROMPETA_SIB_A,
             PRIMERA_TROMPETA_SIB_B,
+            PRIMERA_TROMPETA_SIB_B_NUMBERS,
             PRIMERA_TROMPETA_SIB,
+            PRIMERA_TROMPETA_SIB_NUMBERS,
             PRIMERA_TROMPETA_DO_A,
             PRIMERA_TROMPETA_DO_B,
             PRIMERA_TROMPETA_DO,
@@ -356,9 +403,11 @@ public class Voices {
             PRIMERA_TROMPETA_DO_JC_B,
             PRIMERA_TROMPETA_DO_JC,
             SEGUNDA_TROMPETA_SIB,
+            SEGUNDA_TROMPETA_SIB_NUMBERS,
             SEGUNDA_TROMPETA_DO,
             SEGUNDA_TROMPETA_DO_JC,
             TERCERA_TROMPETA_SIB,
+            TERCERA_TROMPETA_SIB_NUMBERS,
             TERCERA_TROMPETA_DO,
             TERCERA_TROMPETA_DO_JC,
             BOMBARDINO_DO_SOL_A,
@@ -376,6 +425,9 @@ public class Voices {
             BOMBARDINO_SI_FA_A,
             BOMBARDINO_SI_FA_B,
             BOMBARDINO_SI_FA,
+            BOMBARDINO_SI_FA_A_NUMBERS,
+            BOMBARDINO_SI_FA_B_NUMBERS,
+            BOMBARDINO_SI_FA_NUMBERS,
             TROMBON_DO_SOL_A,
             TROMBON_DO_SOL_B,
             TROMBON_DO_SOL,
@@ -401,7 +453,9 @@ public class Voices {
             TUBA_SI_FA_B,
             TUBA_SI_FA,
             PRIMERA_CORNETA_GRANDE,
+            GUION_EDU_SIBELIUS,
             GUION_EDU,
-            GUION_ORIGINAL
+            GUION_ORIGINAL,
+            PERCUSION
     );
 }
