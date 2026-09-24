@@ -22,6 +22,8 @@ public class Main {
     private static final String DESTINATION_FOLDER = "C:\\Users\\eduar\\Desktop\\Temporal\\6. PARTITURAS POR VOCES";
     private static final String DESTINATION_FOLDER_ENCORE = "C:\\Users\\eduar\\Desktop\\Temporal\\6. PARTITURAS POR VOCES ENCORE";
 
+    private static final List<String> EXTENSIONS = List.of(".pdf", ".xml", ".enc");
+
     private static final List<String> DIRS_TO_CROP = List.of(
             "ALL_DIRS"//, // si tiene esto se incluiran all directories
             //"1CORNETA(APOYO)"
@@ -48,6 +50,8 @@ public class Main {
         // eliminamos y creamos el directorio de destino
         deleteDirectory(DESTINATION_FOLDER);
         createDirectory(DESTINATION_FOLDER);
+        deleteDirectory(DESTINATION_FOLDER_ENCORE);
+        createDirectory(DESTINATION_FOLDER_ENCORE);
 
         // recorremos los directorios de origen
         for(OriginFolder originFolder:ORIGINS_FOLDER) {
@@ -63,10 +67,11 @@ public class Main {
                     // Usa un try-with-resources para cerrar automáticamente el stream de archivos
                     try (Stream<Path> archivosStream = Files.list(subdirectorio)) {
                         archivosStream.filter(file -> Files.isRegularFile(file)
-                                && (file.getFileName().toString().toLowerCase().contains(".pdf") || file.getFileName().toString().toLowerCase().contains(".xml"))
+                                && getExtension(file.getFileName().toString()).isPresent()
                         ).forEach(archivo -> {
                             // Comprueba si el nombre del archivo coincide con el patrón deseado (1CORNETA, 2CORNETA, etc.)
                             String partituraName = archivo.getFileName().toString();
+                            String extension = getExtension(partituraName).get();
 
                             for (FiltersVoice voice : Voices.VOICES) {
                                 Optional<PartitureData> partitureData = getPartitureDataVoice(
@@ -74,7 +79,7 @@ public class Main {
                                         marchName,
                                         partituraName,
                                         originFolder.getPrefix(),
-                                        archivo.getFileName().toString().toLowerCase().contains(".xml")
+                                        extension
                                 );
 
                                 if (partitureData.isPresent()) {
@@ -102,13 +107,15 @@ public class Main {
                                                                  String marchName,
                                                                  String partitureName,
                                                                  String prefix,
-                                                                 Boolean isXml
+                                                                 String extension
     ){
         if(passFilers(partitureName,voice)){
+            // las partituras de Encore van a su propio destino, con la misma estructura
+            String destinationFolder = ".enc".equals(extension) ? DESTINATION_FOLDER_ENCORE : DESTINATION_FOLDER;
             return Optional.of(
                     new PartitureData(
-                            DESTINATION_FOLDER + voice.getDestinationDirectory() + "/" + voice.getVoice(),
-                            getDestinationMarchName(prefix,marchName,partitureName,isXml)
+                            destinationFolder + voice.getDestinationDirectory() + "/" + voice.getVoice(),
+                            getDestinationMarchName(prefix,marchName,partitureName,extension)
                     )
             );
         }
@@ -118,21 +125,19 @@ public class Main {
     private static String getDestinationMarchName(String prefix,
                                                   String marchName,
                                                   String partitureName,
-                                                  Boolean isXml
+                                                  String extension
     ){
         if(partitureName.contains("(")){
             return prefix + " - " +marchName + partitureName.substring(partitureName.indexOf("("));
         }
         else{
-            if (Boolean.TRUE.equals(isXml)){
-                return prefix + " - " +marchName + ".xml";
-            }
-            else{
-                return prefix + " - " +marchName + ".pdf";
-            }
-
-
+            return prefix + " - " +marchName + extension;
         }
+    }
+
+    private static Optional<String> getExtension(String fileName){
+        String lowerName = fileName.toLowerCase();
+        return EXTENSIONS.stream().filter(lowerName::contains).findFirst();
     }
 
     private static Boolean passFilers(String partituraName,
