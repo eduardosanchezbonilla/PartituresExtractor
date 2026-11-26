@@ -118,15 +118,9 @@ public class Main {
             System.out.println("NUMERAMOS LAS PARTITURAS");
             System.out.println("------------------------------------------");
             // ahora antes de hacer nada, montamos las partituras numeradas
-            try {
-                for (OriginFolder originFolder : ORIGINS_FOLDER) {
-                    int result = PartitureNumerator.numerarTodo(originFolder.getFolder());
-                    if (result != 0) {
-                        System.out.println("Ha fallado (codigo " + result + ")");
-                    }
-                }
-            } catch (Exception e) {
-                System.out.println("FALLO AL NUMERAR LAS PARTITURAS: \n" + e);
+            // las marchas que ya traen partituras numeradas (contienen NUMERO en el nombre) se dejan como estan
+            for (OriginFolder originFolder : ORIGINS_FOLDER) {
+                numerarMarchasSinNumerar(originFolder.getFolder());
             }
 
             System.out.println("------------------------------------------");
@@ -191,6 +185,43 @@ public class Main {
         }
 
         System.out.println(">>> [PROCESO FINALIZADO CON ÉXITO]");
+    }
+
+    /**
+     * Numera, una a una, las marchas de la carpeta de origen que todavia no tienen
+     * partituras numeradas. Si una marcha ya contiene algun fichero con NUMERO en el
+     * nombre se considera ya numerada y no se toca.
+     */
+    private static void numerarMarchasSinNumerar(String originFolder) {
+        try (Stream<Path> marchas = Files.list(Paths.get(originFolder))) {
+            for (Path marcha : marchas.filter(Files::isDirectory).toList()) {
+                String marchName = marcha.getFileName().toString();
+                if (yaEstaNumerada(marcha)) {
+                    System.out.println("YA NUMERADA, SE DEJA COMO ESTA: " + marchName);
+                    continue;
+                }
+                try {
+                    int result = PartitureNumerator.numerarMarcha(originFolder, marchName);
+                    if (result != 0) {
+                        System.out.println("Ha fallado " + marchName + " (codigo " + result + ")");
+                    }
+                } catch (Exception e) {
+                    System.out.println("FALLO AL NUMERAR " + marchName + ": \n" + e);
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("FALLO AL LEER " + originFolder + ": \n" + e);
+        }
+    }
+
+    private static boolean yaEstaNumerada(Path marcha) {
+        try (Stream<Path> ficheros = Files.list(marcha)) {
+            return ficheros.filter(Files::isRegularFile)
+                    .anyMatch(f -> f.getFileName().toString().toUpperCase().contains("NUMERO"));
+        } catch (IOException e) {
+            System.out.println("FALLO AL LEER " + marcha + ": \n" + e);
+            return false;
+        }
     }
 
     private static String getDirectoryName(String directoryName){
