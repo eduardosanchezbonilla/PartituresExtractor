@@ -204,6 +204,10 @@ public class Main {
                                 );
 
                                 if (partitureData.isPresent()) {
+                                    // las generadas que ya vienen recortadas van a la carpeta de recortadas
+                                    if (soloGenerados && partituraName.toUpperCase().contains("RECORTADA")) {
+                                        partitureData.get().setFolder(getCarpetaRecortadas(partitureData.get().getFolder()));
+                                    }
                                     copiarYRenombrarArchivo(archivo, partitureData.get());
                                 }
                             }
@@ -214,6 +218,14 @@ public class Main {
                 });
             }
         }
+    }
+
+    /** Carpeta hermana donde van las recortadas: "X" -> "X - (RECORTADAS)", "X - (NUMEROS)" -> "X - (NUMEROS)(RECORTADAS)". */
+    private static String getCarpetaRecortadas(String carpeta) {
+        Path path = Paths.get(carpeta);
+        String nombre = path.getFileName().toString();
+        String sufijo = nombre.contains(" - (") ? "(RECORTADAS)" : " - (RECORTADAS)";
+        return path.resolveSibling(nombre + sufijo).toString();
     }
 
     private static boolean esGenerado(String fileName) {
@@ -374,14 +386,7 @@ public class Main {
                         return FileVisitResult.CONTINUE;
                     }
 
-                    Path destinoCarpeta;
-
-                    if(carpetaPadre.getFileName().toString().contains(" - (")){
-                        destinoCarpeta = carpetaPadre.resolveSibling(carpetaPadre.getFileName().toString() + "(RECORTADAS)");
-                    }
-                    else{
-                        destinoCarpeta = carpetaPadre.resolveSibling(carpetaPadre.getFileName().toString() + " - (RECORTADAS)");
-                    }
+                    Path destinoCarpeta = Paths.get(getCarpetaRecortadas(carpetaPadre.toString()));
 
                     try {
                         if (!Files.exists(destinoCarpeta)) {
