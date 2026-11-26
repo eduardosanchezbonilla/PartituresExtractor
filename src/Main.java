@@ -31,6 +31,9 @@ public class Main {
 
     private static final  Boolean ONLY_CROP = false;
 
+    // las partituras que contengan esto en el nombre no se numeran ni se recortan
+    private static final String MARCA_AUTOGENERADO = "AUTOGENERADO";
+
     // directorios a extraer
     private static final List<String> DIRS_TO_CROP = List.of(
             "ALL_DIRS"//, // si tiene esto se incluiran all directories
@@ -118,7 +121,7 @@ public class Main {
             System.out.println("NUMERAMOS LAS PARTITURAS");
             System.out.println("------------------------------------------");
             // ahora antes de hacer nada, montamos las partituras numeradas
-            // las marchas que ya traen partituras numeradas (contienen NUMERO en el nombre) se dejan como estan
+            // las marchas que contienen partituras AUTOGENERADO se dejan como estan
             for (OriginFolder originFolder : ORIGINS_FOLDER) {
                 numerarMarchasSinNumerar(originFolder.getFolder());
             }
@@ -188,16 +191,15 @@ public class Main {
     }
 
     /**
-     * Numera, una a una, las marchas de la carpeta de origen que todavia no tienen
-     * partituras numeradas. Si una marcha ya contiene algun fichero con NUMERO en el
-     * nombre se considera ya numerada y no se toca.
+     * Numera, una a una, las marchas de la carpeta de origen. Si una marcha contiene
+     * algun fichero con AUTOGENERADO en el nombre no se numera y se deja como esta.
      */
     private static void numerarMarchasSinNumerar(String originFolder) {
         try (Stream<Path> marchas = Files.list(Paths.get(originFolder))) {
             for (Path marcha : marchas.filter(Files::isDirectory).toList()) {
                 String marchName = marcha.getFileName().toString();
-                if (yaEstaNumerada(marcha)) {
-                    System.out.println("YA NUMERADA, SE DEJA COMO ESTA: " + marchName);
+                if (contieneAutogenerado(marcha)) {
+                    System.out.println("AUTOGENERADO, NO SE NUMERA: " + marchName);
                     continue;
                 }
                 try {
@@ -214,10 +216,13 @@ public class Main {
         }
     }
 
-    private static boolean yaEstaNumerada(Path marcha) {
+    private static boolean esAutogenerado(Path fichero) {
+        return fichero.getFileName().toString().toUpperCase().contains(MARCA_AUTOGENERADO);
+    }
+
+    private static boolean contieneAutogenerado(Path marcha) {
         try (Stream<Path> ficheros = Files.list(marcha)) {
-            return ficheros.filter(Files::isRegularFile)
-                    .anyMatch(f -> f.getFileName().toString().toUpperCase().contains("NUMERO"));
+            return ficheros.filter(Files::isRegularFile).anyMatch(Main::esAutogenerado);
         } catch (IOException e) {
             System.out.println("FALLO AL LEER " + marcha + ": \n" + e);
             return false;
@@ -362,6 +367,10 @@ public class Main {
                 }*/
 
                 if (file.toString().toLowerCase().endsWith(".pdf")) {
+                    // las autogeneradas no se recortan
+                    if (esAutogenerado(file)) {
+                        return FileVisitResult.CONTINUE;
+                    }
                     if(!DIRS_TO_CROP.contains(carpetaPadre.getFileName().toString()) && !DIRS_TO_CROP.contains("ALL_DIRS")){
                         return FileVisitResult.CONTINUE;
                     }
