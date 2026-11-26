@@ -31,9 +31,6 @@ public class Main {
 
     private static final  Boolean ONLY_CROP = false;
 
-    // las partituras que contengan esto en el nombre no se numeran ni se recortan
-    private static final String MARCA_AUTOGENERADO = "AUTOGENERADO";
-
     // directorios a extraer
     private static final List<String> DIRS_TO_CROP = List.of(
             "ALL_DIRS"//, // si tiene esto se incluiran all directories
@@ -121,9 +118,18 @@ public class Main {
             System.out.println("NUMERAMOS LAS PARTITURAS");
             System.out.println("------------------------------------------");
             // ahora antes de hacer nada, montamos las partituras numeradas
-            // las marchas que contienen partituras AUTOGENERADO se dejan como estan
-            for (OriginFolder originFolder : ORIGINS_FOLDER) {
-                numerarMarchasSinNumerar(originFolder.getFolder());
+            // NOTA: las partituras AUTOGENERADO no se numeran. No hace falta filtrarlas aqui porque
+            // numerar_repertorio.py solo numera los papeles que tienen su .enc analogo al .pdf,
+            // y las autogeneradas no tienen .enc, asi que el script las ignora solo.
+            try {
+                for (OriginFolder originFolder : ORIGINS_FOLDER) {
+                    int result = PartitureNumerator.numerarTodo(originFolder.getFolder());
+                    if (result != 0) {
+                        System.out.println("Ha fallado (codigo " + result + ")");
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("FALLO AL NUMERAR LAS PARTITURAS: \n" + e);
             }
 
             System.out.println("------------------------------------------");
@@ -188,45 +194,6 @@ public class Main {
         }
 
         System.out.println(">>> [PROCESO FINALIZADO CON ÉXITO]");
-    }
-
-    /**
-     * Numera, una a una, las marchas de la carpeta de origen. Si una marcha contiene
-     * algun fichero con AUTOGENERADO en el nombre no se numera y se deja como esta.
-     */
-    private static void numerarMarchasSinNumerar(String originFolder) {
-        try (Stream<Path> marchas = Files.list(Paths.get(originFolder))) {
-            for (Path marcha : marchas.filter(Files::isDirectory).toList()) {
-                String marchName = marcha.getFileName().toString();
-                if (contieneAutogenerado(marcha)) {
-                    System.out.println("AUTOGENERADO, NO SE NUMERA: " + marchName);
-                    continue;
-                }
-                try {
-                    int result = PartitureNumerator.numerarMarcha(originFolder, marchName);
-                    if (result != 0) {
-                        System.out.println("Ha fallado " + marchName + " (codigo " + result + ")");
-                    }
-                } catch (Exception e) {
-                    System.out.println("FALLO AL NUMERAR " + marchName + ": \n" + e);
-                }
-            }
-        } catch (IOException e) {
-            System.out.println("FALLO AL LEER " + originFolder + ": \n" + e);
-        }
-    }
-
-    private static boolean esAutogenerado(Path fichero) {
-        return fichero.getFileName().toString().toUpperCase().contains(MARCA_AUTOGENERADO);
-    }
-
-    private static boolean contieneAutogenerado(Path marcha) {
-        try (Stream<Path> ficheros = Files.list(marcha)) {
-            return ficheros.filter(Files::isRegularFile).anyMatch(Main::esAutogenerado);
-        } catch (IOException e) {
-            System.out.println("FALLO AL LEER " + marcha + ": \n" + e);
-            return false;
-        }
     }
 
     private static String getDirectoryName(String directoryName){
@@ -366,11 +333,9 @@ public class Main {
                         return FileVisitResult.CONTINUE;
                 }*/
 
-                if (file.toString().toLowerCase().endsWith(".pdf")) {
-                    // las autogeneradas no se recortan
-                    if (esAutogenerado(file)) {
-                        return FileVisitResult.CONTINUE;
-                    }
+                // las partituras AUTOGENERADO no se recortan
+                if (file.toString().toLowerCase().endsWith(".pdf")
+                        && !file.getFileName().toString().toUpperCase().contains("AUTOGENERADO")) {
                     if(!DIRS_TO_CROP.contains(carpetaPadre.getFileName().toString()) && !DIRS_TO_CROP.contains("ALL_DIRS")){
                         return FileVisitResult.CONTINUE;
                     }
