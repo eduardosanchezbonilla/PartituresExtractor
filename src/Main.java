@@ -31,6 +31,10 @@ public class Main {
 
     private static final  Boolean ONLY_CROP = false;
 
+    // las partituras con esto en el nombre ya vienen hechas: no se numeran ni se recortan,
+    // y se recolocan al final, en el mismo sitio que su partitura normal
+    private static final String GENERADO = "(GENERADO)";
+
     // directorios a extraer
     private static final List<String> DIRS_TO_CROP = List.of(
             "ALL_DIRS"//, // si tiene esto se incluiran all directories
@@ -118,9 +122,9 @@ public class Main {
             System.out.println("NUMERAMOS LAS PARTITURAS");
             System.out.println("------------------------------------------");
             // ahora antes de hacer nada, montamos las partituras numeradas
-            // NOTA: las partituras AUTOGENERADO no se numeran. No hace falta filtrarlas aqui porque
+            // NOTA: las partituras (GENERADO) no se numeran. No hace falta filtrarlas aqui porque
             // numerar_repertorio.py solo numera los papeles que tienen su .enc analogo al .pdf,
-            // y las autogeneradas no tienen .enc, asi que el script las ignora solo.
+            // y las generadas no tienen .enc, asi que el script las ignora solo.
             try {
                 for (OriginFolder originFolder : ORIGINS_FOLDER) {
                     int result = PartitureNumerator.numerarTodo(originFolder.getFolder());
@@ -135,46 +139,8 @@ public class Main {
             System.out.println("------------------------------------------");
             System.out.println("REALIZAMOS LA EXTRACCION");
             System.out.println("------------------------------------------");
-            // recorremos los directorios de origen
-            for (OriginFolder originFolder : ORIGINS_FOLDER) {
-
-                // Cambia esta ruta al directorio que contiene las partituras en tu computadora
-                Path partiturasDirectorio = Paths.get(originFolder.getFolder());
-
-                // Usa un try-with-resources para cerrar automáticamente el stream de directorios
-                try (Stream<Path> directoriosStream = Files.list(partiturasDirectorio)) {
-                    directoriosStream.filter(Files::isDirectory).forEach(subdirectorio -> {
-                        String marchName = subdirectorio.getFileName().toString();
-
-                        // Usa un try-with-resources para cerrar automáticamente el stream de archivos
-                        try (Stream<Path> archivosStream = Files.list(subdirectorio)) {
-                            archivosStream.filter(file -> Files.isRegularFile(file)
-                                    && getExtension(file.getFileName().toString()).isPresent()
-                            ).forEach(archivo -> {
-                                // Comprueba si el nombre del archivo coincide con el patrón deseado (1CORNETA, 2CORNETA, etc.)
-                                String partituraName = archivo.getFileName().toString();
-                                String extension = getExtension(partituraName).get();
-
-                                for (FiltersVoice voice : Voices.VOICES) {
-                                    Optional<PartitureData> partitureData = getPartitureDataVoice(
-                                            voice,
-                                            marchName,
-                                            partituraName,
-                                            originFolder.getPrefix(),
-                                            extension
-                                    );
-
-                                    if (partitureData.isPresent()) {
-                                        copiarYRenombrarArchivo(archivo, partitureData.get());
-                                    }
-                                }
-                            });
-                        } catch (IOException e) {
-                            e.printStackTrace();
-                        }
-                    });
-                }
-            }
+            // las (GENERADO) no se colocan ahora, sino al final, despues del recorte
+            recolocarPartituras(false);
         }
 
         // 3. POST-PROCESADO: Una vez que todos los archivos están en sus carpetas de destino...
@@ -191,9 +157,67 @@ public class Main {
             System.out.println("CONVERSION A MP3");
             System.out.println("------------------------------------------");
             convertirPartituras(DESTINATION_FOLDER_ENCORE, DESTINATION_FOLDER);
+
+            // 5. por ultimo colocamos las (GENERADO), que ya vienen numeradas/recortadas
+            System.out.println("------------------------------------------");
+            System.out.println("COLOCAMOS LAS PARTITURAS GENERADAS");
+            System.out.println("------------------------------------------");
+            recolocarPartituras(true);
         }
 
         System.out.println(">>> [PROCESO FINALIZADO CON ÉXITO]");
+    }
+
+    /**
+     * Copia cada partitura de origen a la carpeta de su voz.
+     * Si soloGenerados es true solo coloca las (GENERADO); si es false, solo las que no lo son.
+     */
+    private static void recolocarPartituras(boolean soloGenerados) throws IOException {
+        // recorremos los directorios de origen
+        for (OriginFolder originFolder : ORIGINS_FOLDER) {
+
+            // Cambia esta ruta al directorio que contiene las partituras en tu computadora
+            Path partiturasDirectorio = Paths.get(originFolder.getFolder());
+
+            // Usa un try-with-resources para cerrar automáticamente el stream de directorios
+            try (Stream<Path> directoriosStream = Files.list(partiturasDirectorio)) {
+                directoriosStream.filter(Files::isDirectory).forEach(subdirectorio -> {
+                    String marchName = subdirectorio.getFileName().toString();
+
+                    // Usa un try-with-resources para cerrar automáticamente el stream de archivos
+                    try (Stream<Path> archivosStream = Files.list(subdirectorio)) {
+                        archivosStream.filter(file -> Files.isRegularFile(file)
+                                && getExtension(file.getFileName().toString()).isPresent()
+                                && esGenerado(file.getFileName().toString()) == soloGenerados
+                        ).forEach(archivo -> {
+                            // Comprueba si el nombre del archivo coincide con el patrón deseado (1CORNETA, 2CORNETA, etc.)
+                            String partituraName = archivo.getFileName().toString();
+                            String extension = getExtension(partituraName).get();
+
+                            for (FiltersVoice voice : Voices.VOICES) {
+                                Optional<PartitureData> partitureData = getPartitureDataVoice(
+                                        voice,
+                                        marchName,
+                                        partituraName,
+                                        originFolder.getPrefix(),
+                                        extension
+                                );
+
+                                if (partitureData.isPresent()) {
+                                    copiarYRenombrarArchivo(archivo, partitureData.get());
+                                }
+                            }
+                        });
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                });
+            }
+        }
+    }
+
+    private static boolean esGenerado(String fileName) {
+        return fileName.toUpperCase().contains(GENERADO);
     }
 
     private static String getDirectoryName(String directoryName){
@@ -247,10 +271,12 @@ public class Main {
         // si algun exclude se cumple ya no pasara el filtro
 
         // includes
-        Boolean passIncludes = filters.getIncludeFilters().stream().allMatch(partituraName::contains);
+        // quitamos (GENERADO) para que no influya en los filtros (contiene "DO", por ejemplo)
+        String nombre = partituraName.replace(GENERADO, "");
+        Boolean passIncludes = filters.getIncludeFilters().stream().allMatch(nombre::contains);
 
         // excludes
-        Boolean passExcludes = filters.getExcludeFilters().stream().anyMatch(partituraName::contains);
+        Boolean passExcludes = filters.getExcludeFilters().stream().anyMatch(nombre::contains);
 
         return Boolean.TRUE.equals(passIncludes) && Boolean.FALSE.equals(passExcludes);
     }
@@ -333,9 +359,9 @@ public class Main {
                         return FileVisitResult.CONTINUE;
                 }*/
 
-                // las partituras AUTOGENERADO no se recortan
+                // las partituras (GENERADO) no se recortan
                 if (file.toString().toLowerCase().endsWith(".pdf")
-                        && !file.getFileName().toString().toUpperCase().contains("AUTOGENERADO")) {
+                        && !esGenerado(file.getFileName().toString())) {
                     if(!DIRS_TO_CROP.contains(carpetaPadre.getFileName().toString()) && !DIRS_TO_CROP.contains("ALL_DIRS")){
                         return FileVisitResult.CONTINUE;
                     }
