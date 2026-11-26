@@ -1,5 +1,10 @@
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,17 +29,48 @@ public class Main {
 
     private static final List<String> EXTENSIONS = List.of(".pdf", ".xml", ".enc");
 
+    private static final  Boolean ONLY_CROP = false;
+
+    // directorios a extraer
     private static final List<String> DIRS_TO_CROP = List.of(
             "ALL_DIRS"//, // si tiene esto se incluiran all directories
             //"1CORNETA(APOYO)"
     );
 
+    // marchas a recortar
     private static final List<String> MARCHS_TO_CROP = List.of(
-            //"ALL_MARCHS" // si tiene esto se incluiran all marchs
-            //"SACRA EXPIRACION",
-            //"DEVOCION"
-            //"Y TU, ESTRELLA"
+           //"ALL_MARCHS" // si tiene esto se incluiran all marchs
+           // "A JESUS EL NAZARENO",
+           // "A TUS BRAZOS MADRE",
+           // "AL COMPAS DE TU ANDAR DESPOJADO",
+           // "AMOR DE MADRE",
+           // "AVE MARIA",
+           // "BENDICION",
+           // "CLEMENCIA",
+           // "CONSUELO",
+           // "CONSUELO GITANO",
+           // "COSTALERO DE LA FE",
+           // "CRISTO DE LAS SIETE PALABRAS",
+           // "CRISTO DEL AMOR",
+           // "DE TU CONSUELO... NUESTRA FE",
+           // "DEVOCION"
+           //"JESUS ANTE ANAS"
+           // "EL AMOR",
+           // "EL CACHORRO",
+           // "EL MILAGRO",
+           // "EN EL CIELO DE TU GLORIA"
+           // "MISERICORDIA ISLEÑA"
+           // "AVE MARIA",
+           // "EN EL CIELO DE TU GLORIA",
+           // "PRENDIDO POR TU AMOR",
+           // "STABAT MATER",
+           // "ANGEL ETERNO",
+           // "VIRGEN DE LA SALUD",
+           // "EN TU BUENA MUERTE",
+           // "SACRA EXPIRACION",
            // "EGO SUM",
+            //"SILENCIO BLANCO",
+           // "Y TU, ESTRELLA"
           //  "NOTAS LARGAS RESPIRACION",
           //  "FLEXIBILIDAD",
           //  "FLEXIBILIDAD2",
@@ -42,65 +78,126 @@ public class Main {
           //  "VARIOS2",
           //  "PRECISION",
             // "PICADOS",
-           "CONSUELO GITANO"
+         //  "CONSUELO GITANO"
+    );
+
+    // conversion a mp3
+    private static Boolean CONVERT_TO_MP3 = false;
+    private static String BASE_DIR_ENC_TO_MP3 = "C:\\enc2mp3-win";
+    private static String COLETILLA = " - (MP3)";
+    // marchas a recortar
+    private static final List<String> MARCHS_TO_CONVERT_TO_MP3 = List.of(
+            "NUEVA"
+            //"SACRA EXPIRACION",
+            //"DEVOCION"
+            //"Y TU, ESTRELLA"
+            //  "NOTAS LARGAS RESPIRACION",
+            //  "FLEXIBILIDAD",
+            //  "FLEXIBILIDAD2",
+            //  "VARIOS",
+            //  "VARIOS2",
+            //  "PRECISION",
+            // "PICADOS",
+            //  "CONSUELO GITANO"
     );
 
     public static void main(String[] args) throws IOException {
 
-        // eliminamos y creamos el directorio de destino
-        deleteDirectory(DESTINATION_FOLDER);
-        createDirectory(DESTINATION_FOLDER);
-        deleteDirectory(DESTINATION_FOLDER_ENCORE);
-        createDirectory(DESTINATION_FOLDER_ENCORE);
+        if(ONLY_CROP.equals(Boolean.FALSE)) {
 
-        // recorremos los directorios de origen
-        for(OriginFolder originFolder:ORIGINS_FOLDER) {
+            // eliminamos y creamos el directorio de destino
+            System.out.println("------------------------------------------");
+            System.out.println("LIMPIAMOS LOS DIRECTORIOS");
+            System.out.println("------------------------------------------");
+            //deleteDirectory(DESTINATION_FOLDER);
+            //createDirectory(DESTINATION_FOLDER);
+            //deleteDirectory(DESTINATION_FOLDER_ENCORE);
+            //createDirectory(DESTINATION_FOLDER_ENCORE);
 
-            // Cambia esta ruta al directorio que contiene las partituras en tu computadora
-            Path partiturasDirectorio = Paths.get(originFolder.getFolder());
-
-            // Usa un try-with-resources para cerrar automáticamente el stream de directorios
-            try (Stream<Path> directoriosStream = Files.list(partiturasDirectorio)) {
-                directoriosStream.filter(Files::isDirectory).forEach(subdirectorio -> {
-                    String marchName = subdirectorio.getFileName().toString();
-
-                    // Usa un try-with-resources para cerrar automáticamente el stream de archivos
-                    try (Stream<Path> archivosStream = Files.list(subdirectorio)) {
-                        archivosStream.filter(file -> Files.isRegularFile(file)
-                                && getExtension(file.getFileName().toString()).isPresent()
-                        ).forEach(archivo -> {
-                            // Comprueba si el nombre del archivo coincide con el patrón deseado (1CORNETA, 2CORNETA, etc.)
-                            String partituraName = archivo.getFileName().toString();
-                            String extension = getExtension(partituraName).get();
-
-                            for (FiltersVoice voice : Voices.VOICES) {
-                                Optional<PartitureData> partitureData = getPartitureDataVoice(
-                                        voice,
-                                        marchName,
-                                        partituraName,
-                                        originFolder.getPrefix(),
-                                        extension
-                                );
-
-                                if (partitureData.isPresent()) {
-                                    copiarYRenombrarArchivo(archivo, partitureData.get());
-                                }
-                            }
-                        });
-                    } catch (IOException e) {
-                        e.printStackTrace();
+            System.out.println("------------------------------------------");
+            System.out.println("NUMERAMOS LAS PARTITURAS");
+            System.out.println("------------------------------------------");
+            // ahora antes de hacer nada, montamos las partituras numeradas
+            try {
+                for (OriginFolder originFolder : ORIGINS_FOLDER) {
+                    int result = PartitureNumerator.numerarTodo(originFolder.getFolder());
+                    if (result != 0) {
+                        System.out.println("Ha fallado (codigo " + result + ")");
                     }
-                });
+                }
+            } catch (Exception e) {
+                System.out.println("FALLO AL NUMERAR LAS PARTITURAS: \n" + e);
+            }
+
+            System.out.println("------------------------------------------");
+            System.out.println("REALIZAMOS LA EXTRACCION");
+            System.out.println("------------------------------------------");
+            // recorremos los directorios de origen
+            for (OriginFolder originFolder : ORIGINS_FOLDER) {
+
+                // Cambia esta ruta al directorio que contiene las partituras en tu computadora
+                Path partiturasDirectorio = Paths.get(originFolder.getFolder());
+
+                // Usa un try-with-resources para cerrar automáticamente el stream de directorios
+                try (Stream<Path> directoriosStream = Files.list(partiturasDirectorio)) {
+                    directoriosStream.filter(Files::isDirectory).forEach(subdirectorio -> {
+                        String marchName = subdirectorio.getFileName().toString();
+
+                        // Usa un try-with-resources para cerrar automáticamente el stream de archivos
+                        try (Stream<Path> archivosStream = Files.list(subdirectorio)) {
+                            archivosStream.filter(file -> Files.isRegularFile(file)
+                                    && getExtension(file.getFileName().toString()).isPresent()
+                            ).forEach(archivo -> {
+                                // Comprueba si el nombre del archivo coincide con el patrón deseado (1CORNETA, 2CORNETA, etc.)
+                                String partituraName = archivo.getFileName().toString();
+                                String extension = getExtension(partituraName).get();
+
+                                for (FiltersVoice voice : Voices.VOICES) {
+                                    Optional<PartitureData> partitureData = getPartitureDataVoice(
+                                            voice,
+                                            marchName,
+                                            partituraName,
+                                            originFolder.getPrefix(),
+                                            extension
+                                    );
+
+                                    if (partitureData.isPresent()) {
+                                        copiarYRenombrarArchivo(archivo, partitureData.get());
+                                    }
+                                }
+                            });
+                        } catch (IOException e) {
+                            e.printStackTrace();
+                        }
+                    });
+                }
             }
         }
 
         // 3. POST-PROCESADO: Una vez que todos los archivos están en sus carpetas de destino...
-        System.out.println(">>> Organización completada. Iniciando recorte masivo paralelo...");
+        System.out.println("------------------------------------------");
+        System.out.println("RECORTE MASIVO DE PARTITURAS");
+        System.out.println("------------------------------------------");
 
-        // Llamamos al método que recorre la estructura creada y genera las carpetas "RECORTADO"
         aplicarRecorteMasivo(DESTINATION_FOLDER);
 
+        if(ONLY_CROP.equals(Boolean.FALSE)) {
+
+            // 4. POST-PROCESADO: Una vez que todos los archivos están en sus carpetas de destino...
+            System.out.println("------------------------------------------");
+            System.out.println("CONVERSION A MP3");
+            System.out.println("------------------------------------------");
+            convertirPartituras(DESTINATION_FOLDER_ENCORE, DESTINATION_FOLDER);
+        }
+
         System.out.println(">>> [PROCESO FINALIZADO CON ÉXITO]");
+    }
+
+    private static String getDirectoryName(String directoryName){
+        if(directoryName.indexOf("(NUMEROS)")>-1){
+            directoryName = directoryName.replace("(NUMEROS)"," - (NUMEROS)");
+        }
+        return directoryName;
     }
 
     private static Optional<PartitureData> getPartitureDataVoice(FiltersVoice voice,
@@ -114,7 +211,7 @@ public class Main {
             String destinationFolder = ".enc".equals(extension) ? DESTINATION_FOLDER_ENCORE : DESTINATION_FOLDER;
             return Optional.of(
                     new PartitureData(
-                            destinationFolder + voice.getDestinationDirectory() + "/" + voice.getVoice(),
+                            getDirectoryName(destinationFolder + voice.getDestinationDirectory() + "/" + voice.getVoice()),
                             getDestinationMarchName(prefix,marchName,partitureName,extension)
                     )
             );
@@ -225,8 +322,15 @@ public class Main {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                Path carpetaPadre = file.getParent();
+
+                // descomentar esto si queremos hacer una carpeta en concreto
+                //if(!carpetaPadre.toString().contains("TUBA(SI-FA)(A)")){
+                /*if(!carpetaPadre.toString().contains("TUBA")){
+                        return FileVisitResult.CONTINUE;
+                }*/
+
                 if (file.toString().toLowerCase().endsWith(".pdf")) {
-                    Path carpetaPadre = file.getParent();
                     if(!DIRS_TO_CROP.contains(carpetaPadre.getFileName().toString()) && !DIRS_TO_CROP.contains("ALL_DIRS")){
                         return FileVisitResult.CONTINUE;
                     }
@@ -239,7 +343,14 @@ public class Main {
                         return FileVisitResult.CONTINUE;
                     }
 
-                    Path destinoCarpeta = carpetaPadre.resolveSibling(carpetaPadre.getFileName().toString() + "(RECORTADAS)");
+                    Path destinoCarpeta;
+
+                    if(carpetaPadre.getFileName().toString().contains(" - (")){
+                        destinoCarpeta = carpetaPadre.resolveSibling(carpetaPadre.getFileName().toString() + "(RECORTADAS)");
+                    }
+                    else{
+                        destinoCarpeta = carpetaPadre.resolveSibling(carpetaPadre.getFileName().toString() + " - (RECORTADAS)");
+                    }
 
                     try {
                         if (!Files.exists(destinoCarpeta)) {
@@ -341,6 +452,73 @@ public class Main {
                 Files.deleteIfExists(tempDir);
             } catch (IOException ignored) {}
         }
+    }
+
+
+    public static void convertirPartituras(String carpetaEntrada, String carpetaSalida) {
+
+        if(Boolean.FALSE.equals(CONVERT_TO_MP3)){
+            return;
+        }
+
+        try {
+            File base = new File(BASE_DIR_ENC_TO_MP3); // donde descomprimiste el zip
+
+            List<String> cmd = new ArrayList<>(
+                    List.of(new File(base, "python\\python.exe").getAbsolutePath(),
+                            new File(base, "enc2mp3.py").getAbsolutePath(),
+                            carpetaEntrada, // la carpeta con las voces dentro
+                            "-o", carpetaSalida,
+                            "--coletilla", COLETILLA
+                    )
+            );
+
+            //cmd.addAll(List.of("--tempo", "74")); // ya es el valor por defecto
+            cmd.addAll(List.of("-j", "2")); // limitar nucleos; por defecto los usa todos
+            //cmd.add("--musicxml"); // conservar tambien el .musicxml
+            //cmd.add("--midi"); // conservar tambien el .mid
+            //cmd.addAll(List.of("--excluir", "TROMBON")); // se puede repetir
+            //cmd.addAll(List.of("--incluir", "GUIONES")); // recuperar una de las excluidas
+
+            if (MARCHS_TO_CONVERT_TO_MP3.size()>0) {
+                for (String march:MARCHS_TO_CONVERT_TO_MP3) {
+                    cmd.addAll(List.of("--marcha", march));
+                }
+            }
+
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.directory(base); // busca sus herramientas aqui
+            pb.environment().put("PYTHONIOENCODING", "utf-8"); // para las enes y acentos
+            pb.redirectErrorStream(true);
+
+            Process p = pb.start();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                String linea;
+                while ((linea = r.readLine()) != null) {
+                    System.out.println(linea); // "4845 convertidos, 46 fallos"
+                }
+            }
+
+
+            int codigo = p.waitFor(); // 0 = termino bien
+
+
+            if (codigo != 0) throw new IllegalStateException("enc2mp3 fallo: " + codigo);
+
+            Path fallos = Paths.get(carpetaSalida, "fallos.txt"); // no se pudieron convertir
+            Path revisar = Paths.get(carpetaSalida, "revisar.txt"); // salen, pero con algo raro
+
+            if (Files.exists(fallos)) {
+                for (String l : Files.readAllLines(fallos, StandardCharsets.UTF_8)) {
+                    String[] c = l.split("\t"); // ruta <TAB> motivo
+                    System.out.println("no convertida: " + c[0] + " -> " + c[1]);
+                }
+            }
+        }
+        catch (Exception e){
+            System.out.println("Error al convertir a Mp3: \n"+e.getMessage());
+        }
+
     }
 
 }
